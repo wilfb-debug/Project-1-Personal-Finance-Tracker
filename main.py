@@ -1,9 +1,42 @@
 from storage import load_transactions, save_transactions
-from datetime import datetime
+from datetime import date, datetime
+
+CURRENCY = "£" 
 transactions = load_transactions()
 
+def filter_transactions(tx_list, category=None, month=None):
+    """Return matching transactions filtered by category or month (MM-YYYY)."""
+    if category:
+        return [t for t in tx_list if t["category"].lower() == category.lower()]
+    if month:
+        return [t for t in tx_list if t.get("date", "").endswith(month)]
+    return tx_list
+
+def calculate_balance(tx_list):
+    """Calculate net balance from a list of transactions."""
+    balance = 0.0
+    for t in tx_list:
+        if t["type"] == "income":
+            balance += t["amount"]
+        else:
+            balance -= t["amount"]
+    return balance
+
+def get_category_totals(tx_list):
+    """Return two dictionaries: (income_totals, expense_totals)."""
+    income_totals = {}
+    expense_totals = {}
+    for t in tx_list:
+        cat = t["category"].capitalize()
+        if t["type"] == "income":
+            income_totals[cat] = income_totals.get(cat, 0.0) + t["amount"]
+        else:
+            expense_totals[cat] = expense_totals.get(cat, 0.0) + t["amount"]
+    return income_totals, expense_totals
+
+
 def add_transaction():
-    # 1. Always ask for Amount first
+    # 1. Always ask for Amount first, and validate positive, finite amount
     while True:
         try:
             amount = float(input("Enter amount: ").strip())
@@ -58,8 +91,17 @@ def add_transaction():
             break
 
     # 4. Date in DD-MM-YYYY format
-    date_input = input("Enter date (DD-MM-YYYY) or press Enter for today: ").strip()
-    date_str = date_input if date_input else datetime.now().strftime("%d-%m-%Y")
+    while True:
+        date_input = input("Enter date (DD-MM-YYYY) or press Enter for today: ").strip()
+        if not date_input:
+            date_str = datetime.now().strftime("%d-%m-%Y")
+            break
+        try:
+            datetime.strptime(date_input, "%d-%m-%Y")
+            date_str = date_input
+            break
+        except ValueError:
+            print("Invalid date format! Please enter date in DD-MM-YYYY format (e.g., 12-12-2023).")
 
     transaction = {
         "amount": amount,
@@ -70,14 +112,14 @@ def add_transaction():
 
     transactions.append(transaction)
     save_transactions(transactions)
-    print(f"\nSuccess! Added and saved {trans_type} of {amount:.2f} under '{category}' on {date_str}.")
+    print(f"\nSuccess! Added and saved {trans_type} of {CURRENCY}{amount:.2f} under '{category}' on {date_str}.")
 
 def view_transactions():
     if not transactions:
         print("No transactions found.")
         return
 
-    print("\nFilter options: [A]ll | [C]ategory | [M]onth (YYYY-MM)")
+    print("\nFilter options: [A]ll | [C]ategory | [M]onth (MM-YYYY)")
     filter_choice = input("Choose filter (press Enter for All): ").strip().lower()
 
     if filter_choice == "c":
@@ -93,45 +135,31 @@ def view_transactions():
         print("No matching transactions found.")
         return
 
-    balance = 0.0
-    print("\n--- Filtered Transactions ---")
+    print("\n--- Filtered Transactions ---" )
     for t in filtered:
         date_display = t.get("date", "N/A")
-        print(f"[{date_display}] {t['type'].capitalize()}: ${t['amount']:.2f} - Category: {t['category']}")
-        if t["type"] == "income":
-            balance += t["amount"]
-        else:
-            balance -= t["amount"]
+        print(f"[{date_display}] {t['type'].capitalize()}: {CURRENCY}{t['amount']:.2f} - Category: {t['category']}")    
 
-    print(f"\nFiltered Net Balance: ${balance:.2f}")
+    balance = calculate_balance(filtered)
+    print(f"\nFiltered Net Balance: {CURRENCY}{balance:.2f}")
 
 def category_summary():
     if not transactions:
         print("No transactions found.")
         return
 
-    income_totals = {}
-    expense_totals = {}
-
-    for transaction in transactions:
-        category = transaction["category"].capitalize()
-        amount = transaction["amount"]
-
-        if transaction["type"] == "income":
-            income_totals[category] = income_totals.get(category, 0.0) + amount
-        else:
-            expense_totals[category] = expense_totals.get(category, 0.0) + amount
+    income_totals, expense_totals = get_category_totals(transactions)
 
     print("\n--- Summary by Category ---")
     if income_totals:
         print("Income:")
         for category, total in income_totals.items():
-            print(f"  {category}: +${total:.2f}")
+            print(f"  {category}: +{CURRENCY}{total:.2f}")
 
     if expense_totals:
         print("Expenses:")
         for category, total in expense_totals.items():
-            print(f"  {category}: -${total:.2f}")
+            print(f"  {category}: -{CURRENCY}{total:.2f}")
 
 def delete_transaction():
     if not transactions:
@@ -141,7 +169,7 @@ def delete_transaction():
     print("\n--- Select a Transaction to Delete ---")
     for idx, t in enumerate(transactions, start=1):
         date_display = t.get("date", "N/A")
-        print(f"{idx}. [{date_display}] {t['type'].capitalize()}: ${t['amount']:.2f} - {t['category']}")
+        print(f"{idx}. [{date_display}] {t['type'].capitalize()}: {CURRENCY}{t['amount']:.2f} - {t['category']}")
 
     while True:
         choice = input("\nEnter the number to delete (or 'c' to cancel): ").strip().lower()
@@ -153,7 +181,7 @@ def delete_transaction():
             if 0 <= idx < len(transactions):
                 removed = transactions.pop(idx)
                 save_transactions(transactions)  # Auto-save immediately!
-                print(f"Deleted: {removed['type'].capitalize()} of ${removed['amount']:.2f} ({removed['category']}).")
+                print(f"Deleted: {removed['type'].capitalize()} of {CURRENCY}{removed['amount']:.2f} ({removed['category']}).")
                 return
         print(f"Invalid selection. Enter a number between 1 and {len(transactions)}, or 'c' to cancel.")
 

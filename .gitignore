@@ -1,3 +1,7 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+venv/
 transactions.json
 .DS_Store
-__pycache__/

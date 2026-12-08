@@ -1,0 +1,37 @@
+steps:
+  # 1. Build the container image
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-t'
+      - 'europe-west2-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/finance-tracker-api:$COMMIT_SHA'
+      - '.'
+
+  # 2. Push the container image to Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'push'
+      - 'europe-west2-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/finance-tracker-api:$COMMIT_SHA'
+
+  # 3. Deploy to Cloud Run with your least-privilege SA & Secret Manager key
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'finance-tracker-api'
+      - '--image'
+      - 'europe-west2-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/finance-tracker-api:$COMMIT_SHA'
+      - '--region'
+      - 'europe-west2'
+      - '--port'
+      - '8000'
+      - '--allow-unauthenticated'
+      - '--service-account=finance-tracker-sa@$PROJECT_ID.iam.gserviceaccount.com'
+      - '--set-secrets=FINANCE_API_KEY=finance-api-key:latest'
+
+images:
+  - 'europe-west2-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/finance-tracker-api:$COMMIT_SHA'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
