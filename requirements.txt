@@ -2,3 +2,5 @@ fastapi
 uvicorn
 pydantic
 google-cloud-firestore
+pytest
+httpx
