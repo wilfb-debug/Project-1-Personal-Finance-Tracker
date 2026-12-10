@@ -50,3 +50,4 @@ Enter category (e.g., Food, Rent, Salary): Food
 Enter date (DD-MM-YYYY) or press Enter for today: 17-11-2026
 
 Success! Added and saved expense of 240.00 under 'Food' on 17-11-2026.
+
