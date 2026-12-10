@@ -20,7 +20,7 @@ steps:
       - 'push'
       - 'europe-west2-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/finance-tracker-api:$COMMIT_SHA'
 
-  # 3. Deploy to Cloud Run with least-privilege SA & Secret Manager key
+  # 3. Deploy to Cloud Run with least-privilege SA, Secret Manager key & scaling caps
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: gcloud
     args:
@@ -34,6 +34,8 @@ steps:
       - '--port'
       - '8000'
       - '--allow-unauthenticated'
+      - '--min-instances=0'
+      - '--max-instances=3'
       - '--service-account=finance-tracker-sa@$PROJECT_ID.iam.gserviceaccount.com'
       - '--set-secrets=FINANCE_API_KEY=finance-api-key:latest'
 

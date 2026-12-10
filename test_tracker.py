@@ -70,3 +70,9 @@ def test_add_transaction_and_summary():
             "total_expense": 350.0,
             "balance": 1650.0,
         }
+
+
+def test_health_check():
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "healthy", "service": "finance-tracker-api"}
