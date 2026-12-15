@@ -5,3 +5,9 @@ __pycache__/
 venv/
 transactions.json
 .DS_Store
+
+# Terraform state and provider binaries
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
